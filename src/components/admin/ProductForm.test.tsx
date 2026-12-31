@@ -2,6 +2,7 @@
 import type { StockItemSnapshot } from "@/lib/stock-matrix";
 import type { ProductWithVariants } from "@/types";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -464,33 +465,44 @@ describe("ProductForm stock matrix", () => {
     ).toBe("3");
   });
 
-  it("hides the matrix and posts an empty stock list when tracking is off", async () => {
-    const action = renderForm(trackedProduct());
-    fireEvent.click(screen.getByLabelText("Controlar Estoque"));
-    expect(screen.queryByLabelText("Quantidade de Produto")).toBeNull();
-
-    fireEvent.submit(document.querySelector("form")!);
-
-    // Wait until submission has completed and controls are enabled again.
-    await waitFor(() => {
-      expect(action).toHaveBeenCalledTimes(1);
-
-      const checkbox = screen.getByLabelText(
-        "Controlar Estoque",
-      ) as HTMLInputElement;
-
-      expect(checkbox.disabled).toBe(false);
-    });
-
-    expect((action.mock.calls[0][0] as FormData).get("stock")).toBe("[]");
+  it("hides and restores the stock matrix when tracking is toggled", () => {
+    renderForm(trackedProduct());
 
     const checkbox = screen.getByLabelText(
       "Controlar Estoque",
     ) as HTMLInputElement;
 
+    expect(checkbox.checked).toBe(true);
+    expect(screen.getByLabelText("Quantidade de Produto")).toBeTruthy();
+
     fireEvent.click(checkbox);
 
-    expect(await screen.findByLabelText("Quantidade de Produto")).toBeTruthy();
+    expect(checkbox.checked).toBe(false);
+    expect(screen.queryByLabelText("Quantidade de Produto")).toBeNull();
+
+    fireEvent.click(checkbox);
+
+    expect(checkbox.checked).toBe(true);
+    expect(screen.getByLabelText("Quantidade de Produto")).toBeTruthy();
+  });
+
+  it("posts an empty stock list when tracking is off", async () => {
+    const action = renderForm(trackedProduct());
+
+    fireEvent.click(screen.getByLabelText("Controlar Estoque"));
+
+    expect(screen.queryByLabelText("Quantidade de Produto")).toBeNull();
+
+    fireEvent.submit(document.querySelector("form")!);
+
+    await waitFor(() => {
+      expect(action).toHaveBeenCalledTimes(1);
+    });
+
+    const formData = action.mock.calls[0][0] as FormData;
+
+    expect(formData.get("stock")).toBe("[]");
+    expect(formData.get("controlStock")).toBe("false");
   });
 });
 
