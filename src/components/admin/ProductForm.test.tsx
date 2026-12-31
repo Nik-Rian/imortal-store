@@ -2,7 +2,6 @@
 import type { StockItemSnapshot } from "@/lib/stock-matrix";
 import type { ProductWithVariants } from "@/types";
 import {
-  act,
   fireEvent,
   render,
   screen,
